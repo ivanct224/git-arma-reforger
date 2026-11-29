@@ -369,6 +369,34 @@
    },
    "merito": false,
    "asist": 0,
+   "dias": 7,
+   "checks": [
+    "Técnicas de disparo",
+    "Comunicación por radio básica",
+    "Equipamiento",
+    "Formaciones",
+    "Orientación terrestre",
+    "Evaluación"
+   ]
+  },
+  {
+   "ejercito": {
+    "c": "REC",
+    "n": "RECLUTA",
+    "cur": ""
+   },
+   "fach": {
+    "c": "REC",
+    "n": "RECLUTA",
+    "cur": ""
+   },
+   "armada": {
+    "c": "REC",
+    "n": "RECLUTA",
+    "cur": ""
+   },
+   "merito": false,
+   "asist": 0,
    "dias": 0
   }
  ],
