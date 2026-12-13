@@ -186,6 +186,26 @@ table{border-collapse:collapse;width:100%}
 .pr{margin-top:10px;font:400 13px var(--f-type)}
 .pr>div:first-child{display:flex;justify-content:space-between}
 .cklist{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}.ck{display:flex;gap:9px;align-items:center;font:400 15px var(--f-type);text-transform:uppercase;letter-spacing:.04em}.ck input{width:18px;height:18px;accent-color:var(--navy)}.ck.ok span{text-decoration:line-through;color:var(--ok)}
+.turnbtn{position:absolute;top:0;right:0;z-index:3;background:var(--tag2);border:1px solid var(--tagline);border-top:0;border-right:0;padding:9px 14px 8px 18px;cursor:pointer;font:400 12px var(--f-type);letter-spacing:.1em;text-transform:uppercase;color:var(--brown);clip-path:polygon(0 0,100% 0,100% 100%,8% 100%);box-shadow:-2px 2px 4px rgba(40,25,5,.25)}
+.turnbtn:hover{background:var(--tag);color:var(--stamp)}
+.turnbtn.back{right:auto;left:0;border-left:0;border-right:1px solid var(--tagline);padding:9px 18px 8px 14px;clip-path:polygon(0 0,100% 0,92% 100%,0 100%)}
+.file .fh{padding-right:150px}.file.page2 .fh{padding:30px 0 10px}
+@media (max-width:600px){.file .fh,.file.page2 .fh{padding:30px 0 10px}}
+.ml .badge.sm{display:inline-grid;transform:none;margin-right:8px;vertical-align:middle;white-space:nowrap}.ml>span:first-child{display:flex;align-items:center}
+.file.turnout{animation:tout .34s cubic-bezier(.5,0,.85,.4) forwards;transform-origin:left center}
+@keyframes tout{from{transform:perspective(1600px) rotateY(0)}to{transform:perspective(1600px) rotateY(-88deg);opacity:.3}}
+.file.turnin{animation:tin .42s ease-out;transform-origin:left center}
+@keyframes tin{from{transform:perspective(1600px) rotateY(55deg);opacity:.3}to{transform:rotate(.4deg)}}
+.medals{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.medal{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:12px 8px;background:var(--tag);border:1px dashed var(--tagline)}
+.medal img{height:112px;width:auto;filter:drop-shadow(0 3px 3px rgba(40,25,5,.35))}
+.medal b{font:700 14px var(--f-head);letter-spacing:.04em;text-transform:uppercase}
+.medal small{font:400 12px var(--f-type);color:var(--ink2)}.medal .mot{font-size:11px;text-transform:none}
+.tl{list-style:none;margin:0;padding:0 0 0 16px;border-left:2px solid var(--stamp)}
+.tl li{display:flex;gap:14px;padding:5px 0;font:400 14px var(--f-type);position:relative}
+.tl li::before{content:'';position:absolute;left:-23px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--paper);border:2px solid var(--stamp)}
+.tl li.asc::before{background:var(--navy);border-color:var(--navy)}.tl li.cond::before{background:#d8b24a;border-color:#6a4d0e}
+.tl time{flex:0 0 150px;color:var(--ink2);text-transform:uppercase;font-size:12px;padding-top:2px}
 .pbar{height:10px;border:1.5px solid var(--ink);margin-top:3px;background:rgba(255,255,255,.4)}
 .pbar i{display:block;height:100%;background:repeating-linear-gradient(45deg,var(--ink),var(--ink) 4px,#4b3f2c 4px,#4b3f2c 8px)}
 .ml{display:flex;justify-content:space-between;gap:12px;font:400 14px var(--f-type);padding:4px 0;border-bottom:1px dotted var(--line)}
@@ -328,10 +348,27 @@ const $=id=>document.getElementById(id);
 const S=JSON.parse($('app-data').textContent);
 const CHECKS_DEF=['Técnicas de disparo','Comunicación por radio básica','Equipamiento','Formaciones','Orientación terrestre','Evaluación'];
 const RECLUTA={ejercito:{c:'REC',n:'RECLUTA',cur:''},fach:{c:'REC',n:'RECLUTA',cur:''},armada:{c:'REC',n:'RECLUTA',cur:''},merito:false,asist:0,dias:0};
+function starPts(cx,cy,R,r,n){const a=[];for(let i=0;i<n*2;i++){const rr=i%2?r:R,t=-Math.PI/2+i*Math.PI/n;a.push((cx+rr*Math.cos(t)).toFixed(1)+','+(cy+rr*Math.sin(t)).toFixed(1))}return a.join(' ')}
+function medalSvg(kind,c1,c2){
+  const rib="<path d='M36 0h48l-10 70H46z' fill='"+c2+"'/><path d='M52 0h16l-3 70H55z' fill='"+c1+"'/><path d='M36 0h48l-10 70H46z' fill='none' stroke='#000' stroke-opacity='.35'/>";
+  let m;
+  if(kind==='star')m="<polygon points='"+starPts(60,108,46,20,5)+"' fill='#d8b24a' stroke='#6a4d0e' stroke-width='3' stroke-linejoin='round'/><polygon points='"+starPts(60,108,26,11,5)+"' fill='"+c1+"' stroke='#6a4d0e' stroke-width='1.5'/>";
+  else if(kind==='cross')m="<path d='M50 62h20v20h20v20H70v20H50v-20H30V82h20z' transform='translate(0 8)' fill='#d8b24a' stroke='#6a4d0e' stroke-width='3' stroke-linejoin='round'/><circle cx='60' cy='108' r='11' fill='"+c1+"' stroke='#6a4d0e' stroke-width='2'/>";
+  else if(kind==='shield')m="<path d='M30 78h60v34c0 22-16 34-30 40-14-6-30-18-30-40z' fill='#d8b24a' stroke='#6a4d0e' stroke-width='3' stroke-linejoin='round'/><path d='M60 84v62M36 108h48' stroke='"+c1+"' stroke-width='7'/>";
+  else m="<circle cx='60' cy='108' r='40' fill='#d8b24a' stroke='#6a4d0e' stroke-width='3'/><circle cx='60' cy='108' r='31' fill='none' stroke='#6a4d0e' stroke-width='2'/><polygon points='"+starPts(60,108,22,9,5)+"' fill='"+c1+"' stroke='#6a4d0e' stroke-width='1.5'/>";
+  return 'data:image/svg+xml;utf8,'+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 160'>"+rib+m+"</svg>");
+}
+function defaultCond(){return [
+  {id:'cd1',nombre:'Medalla al Valor',desc:'Acto de valentía excepcional en operación.',img:medalSvg('round','#9d2a1e','#1e3a63')},
+  {id:'cd2',nombre:'Estrella de Combate',desc:'Destacada participación en misiones oficiales.',img:medalSvg('star','#1e3a63','#3e6130')},
+  {id:'cd3',nombre:'Cruz al Mérito',desc:'Servicio sobresaliente a la unidad.',img:medalSvg('cross','#9d2a1e','#6a5a3d')},
+  {id:'cd4',nombre:'Medalla de Servicio',desc:'Permanencia y compromiso con la unidad.',img:medalSvg('round','#3e6130','#8a4513')},
+  {id:'cd5',nombre:'Escudo de Instructor',desc:'Formación de nuevos operadores.',img:medalSvg('shield','#1e3a63','#9a6208')}]}
 function ensureRecluta(d){
   if(!d||!d.rangos||!d.rangos.length)return;
   const L=d.rangos;
   if(!(L[L.length-1].ejercito&&L[L.length-1].ejercito.c==='REC'))L.push(JSON.parse(JSON.stringify(RECLUTA)));
+  if(!Array.isArray(d.condecoraciones))d.condecoraciones=defaultCond();
   const slp=L[L.length-2];
   if(slp&&!Array.isArray(slp.checks)){slp.checks=CHECKS_DEF.slice();if(!slp.dias)slp.dias=7;slp.asist=0}
 }
@@ -596,6 +633,7 @@ function F(){ // constructor de formulario
     multi(k,label,opts,sel){const boxes=opts.map(([val,t])=>{const i=h('input',{type:'checkbox'});i.checked=sel.includes(val);i.dataset.v=val;return [i,h('label',null,i,t)]});get[k]=()=>boxes.filter(b=>b[0].checked).map(b=>b[0].dataset.v);return h('div',{class:'fld'},h('div',{class:'l'},label),h('div',{class:'checks'},boxes.map(b=>b[1])))},
     esp(k,label,names,cur){const rows=names.map(n=>{const c=h('input',{type:'checkbox'});c.checked=cur[n]!==undefined;const d=h('input',{type:'date','aria-label':'Fecha '+n});d.value=cur[n]||'';return {n,c,d,node:h('div',{class:'espf fld'},h('label',null,c,n),d)}});get[k]=()=>{const o={};rows.forEach(r=>{if(r.c.checked)o[r.n]=r.d.value||''});return o};return h('div',{class:'fld'},h('div',{class:'l'},label),h('div',{class:'espbox'},rows.map(r=>r.node)))},
     logo(k,label){let val=null;const i=h('input',{type:'file',accept:'image/*',id:'logoin'});i.addEventListener('change',()=>{const f=i.files[0];if(!f)return;const img=new Image();const u=URL.createObjectURL(f);img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');const s=Math.min(img.width,img.height);x.beginPath();x.arc(128,128,128,0,7);x.clip();x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,256,256);val=c.toDataURL('image/png');URL.revokeObjectURL(u);toast('Logo cargado')};img.src=u});get[k]=()=>val;return fld(label,i,'logoin')},
+    img(k,label){let val=null;const id=uid('f');const i=h('input',{type:'file',accept:'image/*',id});i.addEventListener('change',()=>{const f=i.files[0];if(!f)return;const img=new Image();const u=URL.createObjectURL(f);img.onload=()=>{const sc=Math.min(1,256/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);val=c.toDataURL('image/png');URL.revokeObjectURL(u);toast('Imagen cargada')};img.src=u});get[k]=()=>val;return fld(label,i,id)},
     values(){const o={};for(const k in get)o[k]=get[k]();return o}
   };
   return api;
@@ -642,6 +680,7 @@ function editMember(m){
   ],v=>{
     if(!v.nick){toast('Escribe el nick.');return false}
     const rec={...cur,nick:v.nick,estado:v.estado,ingreso:v.ingreso||null,escalafon:v.escalafon||null,rango:+v.rango,pais:v.pais,misionesBase:v.misionesBase,diasBase:v.diasBase,esp:v.esp};
+    if(!nuevo&&rec.rango<cur.rango)rec.ascensos=[...(cur.ascensos||[]),{rango:rec.rango,fecha:new Date().toISOString().slice(0,10)}];
     mutate(()=>{ if(nuevo){rec.id=uid('u');S.miembros.push(rec)} else Object.assign(m,rec)},nuevo?'Integrante agregado (falta publicar)':'Cambios listos (falta publicar)');
   },nuevo?null:()=>mutate(()=>{S.miembros=S.miembros.filter(x=>x!==m);S.misiones.forEach(x=>x.asistentes=x.asistentes.filter(i=>i!==m.id))},'Integrante eliminado (falta publicar)'));
 }
@@ -737,7 +776,7 @@ function viewHome(){
   ];
 }
 
-let selId=null;
+let selId=null, filePg=1;
 function viewRoster(){
   let list=[...S.miembros];
   if(filt.estado)list=list.filter(m=>m.estado===filt.estado);
@@ -753,16 +792,83 @@ function viewRoster(){
   sel.value=filt.esc;
   const plist=h('div',{class:'sheet clip plist'},h('h3',null,'Perfiles del personal'),
     h('div',{class:'tools'},seg('estado',[['Activo','Activos'],['Reserva','Reserva'],['','Todos']]),q,sel),
-    list.length?h('div',{class:'pl'},list.map(x=>h('button',{class:x.id===selId?'on':null,onclick:()=>{selId=x.id;paper('soft');render();if(window.matchMedia('(max-width:860px)').matches){const f=document.querySelector('.file');f&&f.scrollIntoView({block:'start'})}}},x.nick))):h('div',{class:'empty'},S.miembros.length?'Sin coincidencias.':'Sin integrantes.'),
+    list.length?h('div',{class:'pl'},list.map(x=>h('button',{class:x.id===selId?'on':null,onclick:()=>{selId=x.id;filePg=1;paper('soft');render();if(window.matchMedia('(max-width:860px)').matches){const f=document.querySelector('.file');f&&f.scrollIntoView({block:'start'})}}},x.nick))):h('div',{class:'empty'},S.miembros.length?'Sin coincidencias.':'Sin integrantes.'),
     h('p',{class:'hint'},'Haz clic en un perfil para ver su ficha oficial.'));
   return [secHead('Personal',activos().length+' activos · '+S.miembros.length+' en el registro',addBtn('Integrante',()=>editMember())),
     h('div',{class:'dosgrid'},plist,m?fileSheet(m):h('div',{class:'sheet empty'},S.miembros.length?'Selecciona un perfil.':'Aún no hay integrantes registrados. Un administrador puede agregarlos desde el modo administrador.'))];
 }
 function promoDue(m,nx){return !!(nx&&nx.checks&&nx.checks.length&&nx.checks.every(c=>(m.checks||{})[c])&&dias(m)>=nx.dias&&misiones(m)>=nx.asist)}
-function promote(m){mutate(()=>{m.rango-=1},m.nick+' ascendido (falta publicar)')}
+function promote(m){mutate(()=>{m.rango-=1;(m.ascensos=m.ascensos||[]).push({rango:m.rango,fecha:new Date().toISOString().slice(0,10)})},m.nick+' ascendido (falta publicar)')}
 function toggleCheck(m,nx,c,v){mutate(()=>{m.checks=m.checks||{};if(v)m.checks[c]=true;else delete m.checks[c]},null);
   if(promoDue(m,nx))promote(m)}
+const isoToday=()=>new Date().toISOString().slice(0,10);
+const okImg=u=>typeof u==='string'&&/^data:image\//.test(u);
+function turnTo(pg){
+  const a=document.querySelector('.file');
+  const go=()=>{filePg=pg;render();const n=document.querySelector('.file');if(n&&!(matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){n.classList.add('turnin');n.scrollIntoView&&n.scrollIntoView({block:'nearest'})}};
+  paper('flip');
+  if(!a||(matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){go();return}
+  a.classList.add('turnout');setTimeout(go,330);
+}
+const gradoDe=(m,i)=>{const r=S.rangos[i];if(!r)return {c:'—',n:'—'};const b=(m.escalafon&&r[m.escalafon])?m.escalafon:'ejercito';return {c:r[b].c,n:tcase(r[b].n)}};
+const condDe=id=>(S.condecoraciones||[]).find(c=>c.id===id);
+function editAward(m,a){
+  const nuevo=!a,cur=a||{c:(S.condecoraciones[0]||{}).id,fecha:isoToday(),motivo:''};
+  if(!S.condecoraciones.length){toast('Primero crea un tipo de condecoración.');return}
+  editor(nuevo?'Otorgar condecoración · '+m.nick:'Condecoración · '+m.nick,f=>[f.sel('c','Condecoración',S.condecoraciones.map(c=>[c.id,c.nombre]),cur.c),f.date('fecha','Fecha de entrega',cur.fecha),f.text('motivo','Motivo o misión (opcional)',cur.motivo)],
+    v=>{if(!v.fecha){toast('Indica la fecha.');return false}mutate(()=>{if(nuevo)(m.cond=m.cond||[]).push({c:v.c,fecha:v.fecha,motivo:v.motivo});else Object.assign(a,v)},'Guardado (falta publicar)')},
+    nuevo?null:()=>mutate(()=>{m.cond=m.cond.filter(x=>x!==a)},'Condecoración quitada (falta publicar)'));
+}
+function editAscenso(m,a){
+  const nuevo=!a,cur=a||{rango:Math.max(0,m.rango),fecha:isoToday()};
+  editor(nuevo?'Registrar ascenso · '+m.nick:'Ascenso · '+m.nick,f=>[f.sel('rango','Grado alcanzado',S.rangos.map((r,i)=>[String(i),gradoDe(m,i).c+' · '+gradoDe(m,i).n]),String(cur.rango)),f.date('fecha','Fecha del ascenso',cur.fecha)],
+    v=>{if(!v.fecha){toast('Indica la fecha.');return false}mutate(()=>{if(nuevo)(m.ascensos=m.ascensos||[]).push({rango:+v.rango,fecha:v.fecha});else{a.rango=+v.rango;a.fecha=v.fecha}},'Guardado (falta publicar)')},
+    nuevo?null:()=>mutate(()=>{m.ascensos=m.ascensos.filter(x=>x!==a)},'Ascenso quitado (falta publicar)'));
+}
+function editCondType(c){
+  const nuevo=!c,cur=c||{id:'',nombre:'',desc:'',img:null};
+  editor(nuevo?'Nuevo tipo de condecoración':'Condecoración · '+cur.nombre,f=>[f.text('nombre','Nombre',cur.nombre),f.area('desc','Descripción',cur.desc),f.img('img','Imagen de la condecoración (opcional al editar; PNG con fondo transparente se ve mejor)')],
+    v=>{if(!v.nombre){toast('Escribe el nombre.');return false}
+      mutate(()=>{if(nuevo)S.condecoraciones.push({id:uid('cd'),nombre:v.nombre,desc:v.desc,img:v.img||medalSvg('round','#1e3a63','#9d2a1e')});else{c.nombre=v.nombre;c.desc=v.desc;if(v.img)c.img=v.img}},'Guardado (falta publicar)')},
+    nuevo?null:()=>mutate(()=>{S.condecoraciones=S.condecoraciones.filter(x=>x!==c)},'Tipo eliminado (falta publicar)'));
+}
+function fileSheet2(m){
+  const ri=rankInfo(m),esp=Object.entries(m.esp||{}).sort((a,b)=>(a[1]||'9').localeCompare(b[1]||'9'));
+  const cond=[...(m.cond||[])].sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  const asc=[...(m.ascensos||[])].sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''));
+  const ev=[];
+  if(m.ingreso)ev.push({f:m.ingreso,t:'Ingreso a la unidad',k:'ing'});
+  asc.forEach(a=>ev.push({f:a.fecha,t:'Ascenso a '+gradoDe(m,a.rango).n,k:'asc'}));
+  esp.forEach(([e,d])=>{if(d)ev.push({f:d,t:'Especialidad completada: '+e,k:'esp'})});
+  cond.forEach(a=>{const c=condDe(a.c);ev.push({f:a.fecha,t:'Condecoración: '+(c?c.nombre:'(retirada)'),k:'cond'})});
+  ev.sort((a,b)=>a.f.localeCompare(b.f));
+  const row=(l,v)=>h('tr',null,h('th',null,l),h('td',null,v));
+  const art=h('article',{class:'sheet file page2'},
+    h('div',{class:'fh'},h('img',{src:S.settings.logo,alt:'',width:44,height:44}),h('div',null,h('b',null,S.settings.siglas+' · Historial del operador'),h('small',null,m.nick+' · '+ri.name))),
+    h('table',{class:'dt'},h('tbody',null,row('Operador',m.nick),row('Grado actual',ri.name),row('Fecha de ingreso',fmt(m.ingreso,true)),row('Permanencia',(dias(m)||0)+' días'))),
+    h('div',{class:'fsec'},h('h5',null,'Condecoraciones ('+cond.length+')'),
+      cond.length?h('div',{class:'medals'},cond.map(a=>{const c=condDe(a.c);const bx=h('div',{class:'medal'},
+        c&&okImg(c.img)?h('img',{src:c.img,alt:c.nombre,width:84,height:112}):h('div',{class:'nomedal'},'—'),
+        h('b',null,c?c.nombre:'Condecoración retirada'),h('small',null,fmt(a.fecha)),a.motivo?h('small',{class:'mot'},a.motivo):null,c&&c.desc?h('small',{class:'mot'},c.desc):null,
+        admin?h('button',{class:'btn small',onclick:()=>editAward(m,a)},'Editar'):null);return bx})):h('p',{class:'hint'},'Aún no registra condecoraciones.'),
+      admin?h('div',{class:'pbtns',style:'margin-top:10px;justify-content:flex-start'},h('button',{class:'btn small primary',onclick:()=>editAward(m)},'+ Otorgar condecoración'),h('button',{class:'btn small',onclick:()=>editCondType()},'+ Nuevo tipo'),...S.condecoraciones.map(c=>h('button',{class:'btn small',onclick:()=>editCondType(c),title:'Editar tipo'},'✎ '+c.nombre))):null),
+    h('div',{class:'fsec'},h('h5',null,'Especialidades completadas ('+esp.length+')'),
+      esp.length?esp.map(([e,d])=>h('div',{class:'ml'},h('span',null,e),h('span',null,d?fmt(d,true):'sin fecha'))):h('p',{class:'hint'},'Aún no registra especialidades.'),
+      admin?h('p',{class:'hint'},'Las especialidades y sus fechas se editan en «Editar ficha».'):null),
+    h('div',{class:'fsec'},h('h5',null,'Historial de ascensos ('+asc.length+')'),
+      m.ingreso?h('div',{class:'ml'},h('span',null,'Ingreso a la unidad'),h('span',null,fmt(m.ingreso,true))):null,
+      asc.map(a=>{const g=gradoDe(m,a.rango);return h('div',{class:'ml'},h('span',null,h('span',{class:'badge sm'},g.c),' '+g.n),h('span',null,fmt(a.fecha,true),admin?[' ',h('button',{class:'btn small',onclick:()=>editAscenso(m,a)},'Editar')]:null))}),
+      !asc.length?h('p',{class:'hint'},'Sin ascensos registrados todavía.'):null,
+      admin?h('div',{class:'pbtns',style:'margin-top:10px;justify-content:flex-start'},h('button',{class:'btn small primary',onclick:()=>editAscenso(m)},'+ Registrar ascenso')):null),
+    ev.length?h('div',{class:'fsec'},h('h5',null,'Cronología completa'),h('ol',{class:'tl'},ev.map(e=>h('li',{class:e.k},h('time',null,fmt(e.f,true)),h('span',null,e.t))))):null);
+  return art;
+}
 function fileSheet(m){
+  const a=filePg===2?fileSheet2(m):fileSheet1(m);
+  a.prepend(h('button',{class:'turnbtn'+(filePg===2?' back':''),onclick:()=>turnTo(filePg===2?1:2)},filePg===2?'⬅ Volver a página personal':'Revisar historial del operador ➜'));
+  return a;
+}
+function fileSheet1(m){
   const ri=rankInfo(m), mis=misiones(m), di=dias(m);
   const nx=m.rango>0?S.rangos[m.rango-1]:null, bb=(m.escalafon&&nx&&nx[m.escalafon])?m.escalafon:'ejercito';
   const row=(l,v)=>h('tr',null,h('th',null,l),h('td',null,v));
