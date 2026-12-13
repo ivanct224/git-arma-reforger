@@ -675,11 +675,12 @@ function editMember(m){
     h('div',{class:'two'},f.sel('estado','Estado',[['Activo','Activo'],['Reserva','Reserva']],cur.estado),f.date('ingreso','Fecha de ingreso',cur.ingreso)),
     h('div',{class:'two'},f.sel('escalafon','Escalafón',[['','Sin escalafón'],['ejercito','Ejército'],['fach','Fuerza Aérea'],['armada','Armada']],cur.escalafon||''),f.sel('rango','Grado',S.rangos.map((r,i)=>[String(i),r.ejercito.c+' · '+tcase(r.ejercito.n)]),String(cur.rango))),
     f.text('pais','País',cur.pais),
+    h('div',{class:'two'},f.sel('principal','Especialidad',[['','Automática (la más reciente)'],...[...S.cursos.map(c=>c.nombre),...Object.keys(cur.esp||{}).filter(k=>!S.cursos.some(c=>c.nombre===k))].map(n=>[n,espTag(n)])],cur.principal||''),f.sel('instructor','Instructor',[['','No es instructor'],['basico',INSTR.basico],['especialidad',INSTR.especialidad],['fes',INSTR.fes]],cur.instructor||'')),
     h('div',{class:'two'},f.num('misionesBase','Misiones previas al registro',cur.misionesBase),f.num('diasBase','Días de permanencia previos',cur.diasBase)),
     f.esp('esp','Especialidades (cursos realizados)',[...S.cursos.map(c=>c.nombre),...Object.keys(cur.esp||{}).filter(k=>!S.cursos.some(c=>c.nombre===k))],cur.esp||{})
   ],v=>{
     if(!v.nick){toast('Escribe el nick.');return false}
-    const rec={...cur,nick:v.nick,estado:v.estado,ingreso:v.ingreso||null,escalafon:v.escalafon||null,rango:+v.rango,pais:v.pais,misionesBase:v.misionesBase,diasBase:v.diasBase,esp:v.esp};
+    const rec={...cur,nick:v.nick,estado:v.estado,ingreso:v.ingreso||null,escalafon:v.escalafon||null,rango:+v.rango,pais:v.pais,misionesBase:v.misionesBase,diasBase:v.diasBase,esp:v.esp,principal:v.principal||null,instructor:v.instructor||null};
     if(!nuevo&&rec.rango<cur.rango)rec.ascensos=[...(cur.ascensos||[]),{rango:rec.rango,fecha:new Date().toISOString().slice(0,10)}];
     mutate(()=>{ if(nuevo){rec.id=uid('u');S.miembros.push(rec)} else Object.assign(m,rec)},nuevo?'Integrante agregado (falta publicar)':'Cambios listos (falta publicar)');
   },nuevo?null:()=>mutate(()=>{S.miembros=S.miembros.filter(x=>x!==m);S.misiones.forEach(x=>x.asistentes=x.asistentes.filter(i=>i!==m.id))},'Integrante eliminado (falta publicar)'));
@@ -801,6 +802,10 @@ function promoDue(m,nx){return !!(nx&&nx.checks&&nx.checks.length&&nx.checks.eve
 function promote(m){mutate(()=>{m.rango-=1;(m.ascensos=m.ascensos||[]).push({rango:m.rango,fecha:new Date().toISOString().slice(0,10)})},m.nick+' ascendido (falta publicar)')}
 function toggleCheck(m,nx,c,v){mutate(()=>{m.checks=m.checks||{};if(v)m.checks[c]=true;else delete m.checks[c]},null);
   if(promoDue(m,nx))promote(m)}
+const INSTR={basico:'Instructor básico',especialidad:'Instructor de especialidad',fes:'Instructor FES'};
+const espNum=n=>{const c=S.cursos.find(x=>x.nombre===n);return c?String(c.num):''};
+const espTag=n=>n+(espNum(n)?' '+espNum(n):'');
+function espPrincipal(m){const e=Object.entries(m.esp||{});if(!e.length&&!m.principal)return null;if(m.principal)return m.principal;return e.sort((a,b)=>(b[1]||'').localeCompare(a[1]||''))[0][0]}
 const isoToday=()=>new Date().toISOString().slice(0,10);
 const okImg=u=>typeof u==='string'&&/^data:image\//.test(u);
 function turnTo(pg){
@@ -839,13 +844,13 @@ function fileSheet2(m){
   const ev=[];
   if(m.ingreso)ev.push({f:m.ingreso,t:'Ingreso a la unidad',k:'ing'});
   asc.forEach(a=>ev.push({f:a.fecha,t:'Ascenso a '+gradoDe(m,a.rango).n,k:'asc'}));
-  esp.forEach(([e,d])=>{if(d)ev.push({f:d,t:'Especialidad completada: '+e,k:'esp'})});
+  esp.forEach(([e,d])=>{if(d)ev.push({f:d,t:'Especialidad completada: '+espTag(e),k:'esp'})});
   cond.forEach(a=>{const c=condDe(a.c);ev.push({f:a.fecha,t:'Condecoración: '+(c?c.nombre:'(retirada)'),k:'cond'})});
   ev.sort((a,b)=>a.f.localeCompare(b.f));
   const row=(l,v)=>h('tr',null,h('th',null,l),h('td',null,v));
   const art=h('article',{class:'sheet file page2'},
     h('div',{class:'fh'},h('img',{src:S.settings.logo,alt:'',width:44,height:44}),h('div',null,h('b',null,S.settings.siglas+' · Historial del operador'),h('small',null,m.nick+' · '+ri.name))),
-    h('table',{class:'dt'},h('tbody',null,row('Operador',m.nick),row('Grado actual',ri.name),row('Fecha de ingreso',fmt(m.ingreso,true)),row('Permanencia',(dias(m)||0)+' días'))),
+    h('table',{class:'dt'},h('tbody',null,row('Operador',m.nick),row('Grado actual',ri.name),row('Fecha de ingreso',fmt(m.ingreso,true)),row('Permanencia',(dias(m)||0)+' días'),m.instructor&&INSTR[m.instructor]?row('Instructor',INSTR[m.instructor]):null,espPrincipal(m)?row('Especialidad',espTag(espPrincipal(m))):null)),
     h('div',{class:'fsec'},h('h5',null,'Condecoraciones ('+cond.length+')'),
       cond.length?h('div',{class:'medals'},cond.map(a=>{const c=condDe(a.c);const bx=h('div',{class:'medal'},
         c&&okImg(c.img)?h('img',{src:c.img,alt:c.nombre,width:84,height:112}):h('div',{class:'nomedal'},'—'),
@@ -853,7 +858,7 @@ function fileSheet2(m){
         admin?h('button',{class:'btn small',onclick:()=>editAward(m,a)},'Editar'):null);return bx})):h('p',{class:'hint'},'Aún no registra condecoraciones.'),
       admin?h('div',{class:'pbtns',style:'margin-top:10px;justify-content:flex-start'},h('button',{class:'btn small primary',onclick:()=>editAward(m)},'+ Otorgar condecoración'),h('button',{class:'btn small',onclick:()=>editCondType()},'+ Nuevo tipo'),...S.condecoraciones.map(c=>h('button',{class:'btn small',onclick:()=>editCondType(c),title:'Editar tipo'},'✎ '+c.nombre))):null),
     h('div',{class:'fsec'},h('h5',null,'Especialidades completadas ('+esp.length+')'),
-      esp.length?esp.map(([e,d])=>h('div',{class:'ml'},h('span',null,e),h('span',null,d?fmt(d,true):'sin fecha'))):h('p',{class:'hint'},'Aún no registra especialidades.'),
+      esp.length?esp.map(([e,d])=>h('div',{class:'ml'},h('span',null,espTag(e)),h('span',null,d?fmt(d,true):'sin fecha'))):h('p',{class:'hint'},'Aún no registra especialidades.'),
       admin?h('p',{class:'hint'},'Las especialidades y sus fechas se editan en «Editar ficha».'):null),
     h('div',{class:'fsec'},h('h5',null,'Historial de ascensos ('+asc.length+')'),
       m.ingreso?h('div',{class:'ml'},h('span',null,'Ingreso a la unidad'),h('span',null,fmt(m.ingreso,true))):null,
@@ -884,8 +889,8 @@ function fileSheet1(m){
           h('span',{class:'rk'},ri.code)),
         h('span',{class:'stampbox '+(m.estado==='Activo'?'':'off')},m.estado),
         admin?h('div',{class:'pbtns'},h('button',{class:'btn small',onclick:()=>pickPhoto(m)},m.foto?'Cambiar foto':'Subir foto'),m.foto?h('button',{class:'btn small',onclick:()=>mutate(()=>{delete m.foto},'Foto quitada (falta publicar)')},'Quitar foto'):null):null),
-      h('table',{class:'dt'},h('tbody',null,row('Nick',m.nick),row('Grado',ri.name),row('Escalafón',m.escalafon?ESC[m.escalafon]:'Sin escalafón'),row('Fecha de ingreso',fmt(m.ingreso,true)),row('País',m.pais||'—'),row('Permanencia',(di||0)+' días'),row('Misiones oficiales',mis)))),
-    esp.length?h('div',{class:'fsec'},h('h5',null,'Especialidades'),h('div',{class:'tags'},esp.map(([e,d])=>h('span',null,e+(d?' · '+fmt(d):''))))):null,
+      h('table',{class:'dt'},h('tbody',null,row('Nick',m.nick),row('Grado',ri.name),row('Escalafón',m.escalafon?ESC[m.escalafon]:'Sin escalafón'),row('Fecha de ingreso',fmt(m.ingreso,true)),row('País',m.pais||'—'),row('Permanencia',(di||0)+' días'),row('Misiones oficiales',mis),m.instructor&&INSTR[m.instructor]?row('Instructor',INSTR[m.instructor]):null))),
+    espPrincipal(m)?h('div',{class:'fsec'},h('h5',null,'Especialidad'),h('div',{class:'tags'},h('span',null,espTag(espPrincipal(m)))),h('p',{class:'hint'},'Todas sus especialidades y fechas están en el historial del operador.')):null,
     nx&&m.estado==='Activo'?h('div',{class:'fsec'},h('h5',null,'Próximo grado · '+nx[bb].c+' '+tcase(nx[bb].n)),
       nx.checks&&nx.checks.length?h('div',{class:'cklist'},h('div',{class:'hint'},'Evaluaciones (se tickean sin participar en actividad)'),nx.checks.map(c=>h('label',{class:'ck'+((m.checks||{})[c]?' ok':'')},
         h('input',{type:'checkbox',checked:!!(m.checks||{})[c],disabled:!admin,onchange:e=>toggleCheck(m,nx,c,e.target.checked)}),h('span',null,c)))):null,
