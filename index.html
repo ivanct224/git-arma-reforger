@@ -368,6 +368,7 @@ function ensureRecluta(d){
   if(!d||!d.rangos||!d.rangos.length)return;
   const L=d.rangos;
   if(!(L[L.length-1].ejercito&&L[L.length-1].ejercito.c==='REC'))L.push(JSON.parse(JSON.stringify(RECLUTA)));
+  (d.misiones||[]).forEach(x=>{if(x.tipo==='Presentación')x.tipo='Actividad'});
   if(!Array.isArray(d.condecoraciones))d.condecoraciones=defaultCond();
   const slp=L[L.length-2];
   if(slp&&!Array.isArray(slp.checks)){slp.checks=CHECKS_DEF.slice();if(!slp.dias)slp.dias=7;slp.asist=0}
@@ -441,7 +442,8 @@ async function fbPublish(){
 }
 const TODAY=new Date(); TODAY.setHours(0,0,0,0);
 const ESC={ejercito:'Ejército',fach:'Fuerza Aérea',armada:'Armada'};
-const TIPOS=['Oficial','Entrenamiento','Presentación','Campaña'];
+const TIPOS=['Oficial','Entrenamiento','Actividad','Campaña'];
+const cuenta=x=>x.cuenta!==false;
 
 function h(tag,attrs,...kids){
   const e=document.createElement(tag);
@@ -457,7 +459,7 @@ const tcase=s=>String(s||'').toLowerCase().replace(/(^|\s)(\S)/g,(a,b,c)=>b+c.to
 const uid=p=>p+Math.random().toString(36).slice(2,8);
 
 function rankInfo(m){const r=S.rangos[m.rango]; const b=(m.escalafon&&r[m.escalafon])?m.escalafon:'ejercito'; return {code:r[b].c,name:tcase(r[b].n),r}}
-function misiones(m){return (m.misionesBase||0)+S.misiones.filter(x=>x.asistentes.includes(m.id)&&pd(x.fecha)<=TODAY).length}
+function misiones(m){return (m.misionesBase||0)+S.misiones.filter(x=>cuenta(x)&&x.asistentes.includes(m.id)&&pd(x.fecha)<=TODAY).length}
 function dias(m){return m.estado==='Activo'&&m.ingreso?(m.diasBase||0)+Math.max(0,dbetween(pd(m.ingreso),TODAY)):(m.diasBase||0)}
 const activos=()=>S.miembros.filter(m=>m.estado==='Activo');
 const past=()=>S.misiones.filter(x=>pd(x.fecha)<=TODAY).sort((a,b)=>b.fecha.localeCompare(a.fecha));
@@ -687,11 +689,12 @@ function editMember(m){
   },nuevo?null:()=>mutate(()=>{S.miembros=S.miembros.filter(x=>x!==m);S.misiones.forEach(x=>x.asistentes=x.asistentes.filter(i=>i!==m.id))},'Integrante eliminado (falta publicar)'));
 }
 function editMission(x){
-  const nuevo=!x; const cur=x||{id:'',nombre:'',fecha:new Date().toISOString().slice(0,10),tipo:'Oficial',desc:'',asistentes:[]};
+  const nuevo=!x; const cur=x||{id:'',nombre:'',fecha:new Date().toISOString().slice(0,10),tipo:'Oficial',desc:'',cuenta:true,asistentes:[]};
   const lista=[...S.miembros].sort((a,b)=>(a.estado==='Activo'?0:1)-(b.estado==='Activo'?0:1)||a.nick.localeCompare(b.nick)).map(m=>[m.id,m.nick+(m.estado!=='Activo'?' (ret.)':'')]);
   editor(nuevo?'Registrar misión':'Editar misión',f=>[
     f.text('nombre','Nombre de la misión',cur.nombre),
     h('div',{class:'two'},f.date('fecha','Fecha',cur.fecha),f.sel('tipo','Tipo',TIPOS.map(t=>[t,t]),cur.tipo)),
+    f.chk('cuenta','Cuenta como asistencia oficial (suma para ascensos)',cuenta(cur)),
     f.area('desc','Resumen (opcional)',cur.desc),
     f.multi('asistentes','Asistentes',lista,cur.asistentes)
   ],v=>{
@@ -784,7 +787,7 @@ function viewRoster(){
   if(filt.estado)list=list.filter(m=>m.estado===filt.estado);
   if(filt.esc)list=list.filter(m=>(m.escalafon||'none')===filt.esc);
   if(filt.q)list=list.filter(m=>m.nick.toLowerCase().includes(filt.q.toLowerCase()));
-  list.sort((a,b)=>a.rango-b.rango||(a.ingreso||'').localeCompare(b.ingreso||'')||a.nick.localeCompare(b.nick));
+  list.sort((a,b)=>a.rango-b.rango||(a.ingreso||'9999').localeCompare(b.ingreso||'9999')||misiones(b)-misiones(a)||a.nick.localeCompare(b.nick));
   if(!list.some(m=>m.id===selId))selId=list[0]?list[0].id:null;
   const m=list.find(x=>x.id===selId);
   const seg=(k,opts)=>h('div',{class:'seg',role:'group'},opts.map(([v,t])=>h('button',{'aria-pressed':String(filt[k]===v),onclick:()=>{filt[k]=v;render()}},t)));
@@ -929,7 +932,7 @@ function viewMisiones(){
   const card=x=>{const d=pd(x.fecha);const fut=d>TODAY;const nombres=x.asistentes.map(byId).filter(Boolean);
     return h('details',{class:'mission'},h('summary',null,h('div',{class:'date'},h('b',null,d.getDate()),h('span',null,d.toLocaleDateString('es-CL',{month:'short'}).replace('.',''))),
       h('div',{class:'mt'},h('b',null,x.nombre),h('span',{class:'meta'},d.getFullYear()+' · '+x.tipo)),
-      fut?h('span',{class:'pill warn'},'Programada'):h('span',{class:'mono'},x.asistentes.length+' asist.')),
+      fut?h('span',{class:'pill warn'},'Programada'):h('span',{class:'mono'},x.asistentes.length+' asist.'+(cuenta(x)?'':' · no oficial'))),
       h('div',{class:'body'},x.desc?h('p',{style:'margin:0'},x.desc):null,
         nombres.length?h('div',{class:'chips'},nombres.map(m=>h('span',{class:'chip'},m.nick))):h('span',{class:'muted'},'Sin asistentes registrados.'),
         admin?h('div',null,editBtn(()=>editMission(x),'Editar misión')):null))};
